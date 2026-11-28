@@ -5,6 +5,17 @@ rem Builds Mosaic Mask (the window) and mosaic-cli (Release) and dist\MosaicMask
 rem Needs Visual Studio 2022 (C++), CMake and OpenCV 4.10 for Windows (OpenCV_DIR, or D:\cc\_src\opencv-dl\opencv\build);
 rem SDL2, Dear ImGui, ONNX Runtime and miniaudio come by themselves on the first build.
 if not defined BUILD_DIR set "BUILD_DIR=build"
+rem OpenCV: OpenCV_DIR if set, else the copy in D:\cc\_src, else download the official 4.10 Windows build once
+if not defined OpenCV_DIR if not exist "D:\cc\_src\opencv-dl\opencv\build\OpenCVConfig.cmake" (
+    if not exist "external\opencv\build\OpenCVConfig.cmake" (
+        echo Getting OpenCV 4.10 for Windows, once ^(about 90 MB^)...
+        if not exist external mkdir external
+        curl -sL -o external\opencv.exe https://github.com/opencv/opencv/releases/download/4.10.0/opencv-4.10.0-windows.exe || goto :error
+        external\opencv.exe -o"external" -y >nul || goto :error
+        del external\opencv.exe
+    )
+    set "OpenCV_DIR=%CD%\external\opencv\build"
+)
 cmake -B %BUILD_DIR% -G "Visual Studio 17 2022" -A x64 -DMOSAIC_GUI=ON || goto :error
 cmake --build %BUILD_DIR% --config Release || goto :error
 if exist dist\MosaicMask rmdir /s /q dist\MosaicMask
